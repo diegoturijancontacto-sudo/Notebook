@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#ffffff">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>RUTA Puebla — Mapa Esquemático con Zonas y Alimentadoras</title>
+    <title>RUTA Puebla — Mapa Esquemático con Alimentadoras</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -29,17 +29,13 @@
         #beck-svg { touch-action: none; }
         #line-filters { scrollbar-width: none; }
         #line-filters::-webkit-scrollbar { display: none; }
-        .safe-top {
-            padding-top: max(0.5rem, env(safe-area-inset-top));
-            padding-left: max(0.75rem, env(safe-area-inset-left));
-            padding-right: max(0.75rem, env(safe-area-inset-right));
-        }
+        .safe-top { padding-top: max(0.5rem, env(safe-area-inset-top)); padding-left: max(0.75rem, env(safe-area-inset-left)); padding-right: max(0.75rem, env(safe-area-inset-right)); }
 
         .map-canvas-bg {
             background-color: #faf9f5;
             background-image: 
-                linear-gradient(to right, rgba(0, 0, 0, 0.025) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(0, 0, 0, 0.025) 1px, transparent 1px);
+                linear-gradient(to right, rgba(0, 0, 0, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 1px, transparent 1px);
             background-size: 40px 40px;
         }
 
@@ -90,32 +86,9 @@
             letter-spacing: 0.03em;
         }
 
-        .zone-grid-title {
-            font-size: 11px;
-            font-weight: 800;
-            letter-spacing: 0.14em;
-            text-transform: uppercase;
-            pointer-events: none;
-        }
-
-        .zone-grid-sub {
-            font-size: 9px;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            pointer-events: none;
-        }
-
-        .zone-coord-badge {
-            font-size: 10px;
-            font-weight: 800;
-            fill: #78716c;
-            pointer-events: none;
-        }
-
         .feeder-line {
-            opacity: 0.94;
+            opacity: 0.92;
         }
-        [data-feeder] { transition: opacity 0.3s ease; }
 
         ::-webkit-scrollbar {
             width: 6px;
@@ -142,7 +115,7 @@
                     <svg class="w-4 h-4 text-stone-400 absolute left-3 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
                         <circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/>
                     </svg>
-                    <input id="station-search" type="search" autocomplete="off" placeholder="Buscar parada, zona o alimentadora…"
+                    <input id="station-search" type="search" autocomplete="off" placeholder="Buscar parada o alimentadora…"
                         class="w-full h-10 pl-9 pr-8 rounded-full bg-stone-100/90 border border-stone-200 text-xs sm:text-sm font-semibold text-stone-900 placeholder:text-stone-400 focus:outline-none focus:bg-white focus:border-stone-900 transition" />
                     <button id="search-clear" type="button" onclick="clearSearch()" aria-label="Limpiar búsqueda"
                         class="hidden absolute right-2 w-6 h-6 rounded-full text-stone-400 hover:text-stone-700 hover:bg-stone-200/70 flex items-center justify-center cursor-pointer">
@@ -172,10 +145,6 @@
             <button onclick="toggleFeeders()" id="btn-feeders" class="px-3.5 py-2 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
                 <span class="w-3 h-0.5 bg-amber-800 inline-block"></span> Alimentadoras: ON
             </button>
-            <button onclick="toggleZones()" id="btn-zones" class="px-3.5 py-2 rounded-full text-xs font-bold bg-indigo-100 text-indigo-950 border border-indigo-300 hover:bg-indigo-200 flex items-center gap-1.5 transition cursor-pointer shrink-0">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
-                Zonas: ON
-            </button>
         </div>
     </header>
 
@@ -189,8 +158,11 @@
             </defs>
 
             <g id="map-world">
-                <!-- Capa 0: Cuadrícula de Zonas de la Ciudad (A1..E4) -->
-                <g id="zones-grid-layer"></g>
+                <!-- Referencias geográficas esquemáticas muy sutiles -->
+                <g id="geographic-layer" opacity="0.6">
+                    <rect x="745" y="340" width="205" height="230" rx="16" fill="#fef3c7" opacity="0.4" stroke="#fcd34d" stroke-width="1.5" stroke-dasharray="6 4"/>
+                    <text x="848" y="558" text-anchor="middle" fill="#b45309" font-size="10" font-weight="800" letter-spacing="1.5">CENTRO HISTÓRICO</text>
+                </g>
 
                 <!-- Capas ordenadas de abajo hacia arriba -->
                 <g id="feeder-lines-layer"></g>
@@ -231,18 +203,18 @@
                     <div class="flex items-start gap-2.5"><span class="mt-1.5 w-8 h-2 rounded-full bg-[#009639] shrink-0"></span><div><div class="text-xs font-extrabold">Línea 3 · $7.50</div><div class="text-[10px] text-stone-500">Valsequillo — CAPU / Alpha</div></div></div>
                     <div class="flex items-start gap-2.5"><span class="mt-1.5 w-8 h-2 rounded-full bg-[#6d2077] shrink-0"></span><div><div class="text-xs font-extrabold">Línea 4 · $20.00</div><div class="text-[10px] text-stone-500">FINSA — Periférico — Valsequillo</div></div></div>
 
-                    <div class="text-[11px] font-extrabold text-stone-500 uppercase tracking-wider pt-2 border-t border-stone-200">Rutas Alimentadoras (Carril Independiente)</div>
+                    <div class="text-[11px] font-extrabold text-stone-500 uppercase tracking-wider pt-2 border-t border-stone-200">Rutas Alimentadoras (un color por ruta)</div>
                     <div id="legend-feeders" class="grid grid-cols-2 gap-x-3 gap-y-1"></div>
                 </div>
 
                 <div class="mt-3 pt-2.5 border-t border-stone-200 grid grid-cols-2 gap-2 text-[11px] font-semibold text-stone-700">
                     <span class="flex items-center gap-1.5"><span class="relative w-5 h-2 rounded bg-stone-500"><i class="absolute left-1/2 -top-1.5 w-[3px] h-2 rounded bg-stone-500"></i></span>Estación troncal</span>
                     <span class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-full bg-white border-[3px] border-stone-900"></span>Transbordo mayor</span>
-                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-white border-2 border-stone-700"></span>Parada alimentadora</span>
-                    <span class="flex items-center gap-1.5"><span class="w-5 h-[3px] bg-stone-600"></span>Carril paralelo</span>
+                    <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-white border-2 border-stone-700"></span>Nodo alimentador</span>
+                    <span class="flex items-center gap-1.5"><span class="w-5 h-[2.5px] bg-stone-600"></span>Corredor alimentador</span>
                 </div>
                 <p class="mt-2.5 text-[10px] text-stone-500 leading-snug">
-                    Cuando una alimentadora circula junto a una troncal, se desplaza a un <b>carril paralelo</b> para que sus paradas y transbordos nunca queden ocultos.
+                    Diseño octolineal (0°, 45°, 90°). Los trayectos sin geometría de calle exacta se representan mediante sus <b>nodos de transbordo y conexión directa</b> entre troncales.
                 </p>
             </div>
         </div>
@@ -250,14 +222,17 @@
         <div id="toast" class="hidden absolute top-16 left-1/2 -translate-x-1/2 max-w-[calc(100vw-9rem)] sm:max-w-md bg-stone-900/95 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-lg z-30 text-center"></div>
 
         <!-- Tarjeta de estación / transbordo -->
-        <div id="station-card" class="hidden absolute left-3 right-3 bottom-3 sm:bottom-5 sm:left-5 sm:right-auto sm:w-96 max-h-[48dvh] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-stone-200 p-4 z-20 transition-all" style="margin-bottom: env(safe-area-inset-bottom)">
-            <div class="flex items-start justify-between gap-2">
-                <div>
-                    <div id="card-badges" class="flex flex-wrap gap-1.5 mb-1.5"></div>
-                    <h2 id="card-title" class="text-base font-extrabold text-stone-900 leading-snug">Nombre de Estación</h2>
-                    <p id="card-type" class="text-xs font-semibold text-stone-500 mt-0.5">Estación Troncal</p>
+        <div id="station-card" class="hidden absolute left-3 right-3 bottom-3 sm:bottom-5 sm:left-5 sm:right-auto sm:w-96 max-h-[52dvh] overflow-y-auto bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-stone-200 p-4 z-20 transition-all" style="margin-bottom: env(safe-area-inset-bottom)">
+            <div class="flex items-start justify-between gap-2.5">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div id="card-icons" class="hidden flex items-center gap-1.5 shrink-0 pt-0.5"></div>
+                    <div class="min-w-0">
+                        <div id="card-badges" class="flex flex-wrap gap-1.5 mb-1.5"></div>
+                        <h2 id="card-title" class="text-base font-extrabold text-stone-900 leading-snug">Nombre de Estación</h2>
+                        <p id="card-type" class="text-xs font-semibold text-stone-500 mt-0.5">Estación Troncal</p>
+                    </div>
                 </div>
-                <button onclick="closeStationCard()" class="p-2 -m-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer">
+                <button onclick="closeStationCard()" class="p-2 -m-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-100 transition cursor-pointer shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
@@ -269,21 +244,15 @@
         </div>
 
         <div class="hidden md:flex items-center gap-2 absolute top-4 left-32 bg-white/85 backdrop-blur-xs px-3 py-1.5 rounded-full border border-stone-200/80 text-[11px] font-medium text-stone-600 pointer-events-none">
-            <span>🖱️ Arrastra · Rueda/pellizco zoom · Clic en estación, zona o ruta</span>
+            <span>🖱️ Arrastra · Rueda/pellizco zoom · Clic en estación o nodo de transbordo</span>
         </div>
     </main>
 
     <script>
         /**
          * RUTA PUEBLA — DIAGRAMA ESQUEMÁTICO ESTILO HARRY BECK (OCTOLINEAL 0° / 45° / 90°)
-         * Mejoras implementadas:
-         * 1. Cuadrícula de Zonas Urbanas de Puebla (columnas A–E, filas 1–4) con nombres de sector,
-         *    referencias cardinales y visor de zona en cada tarjeta de estación.
-         * 2. Carriles paralelos automáticos entre rutas alimentadoras Y líneas troncales:
-         *    si una alimentadora recorre la misma avenida que una troncal (ej. Blvd. Norte, 11 Sur,
-         *    Blvd. Atlixco, Valsequillo o Periférico), se separa ~11 px en paralelo para que nunca
-         *    se pierda debajo de la troncal y muestre sus propias paradas intermedias.
-         * 3. Más paradas intermedias en todas las rutas alimentadoras e integradoras.
+         * Incluye carga automática de iconos de estación desde `iconos_ruta_puebla_fa/`
+         * con formato `[LX]_[Nombre_de_la_estacion]` (ej. `L4_16_de_Septiembre.svg` / `.png`).
          */
 
         const LINE_CONFIG = {
@@ -293,142 +262,74 @@
             L4: { id: 'L4', name: 'Línea 4', color: '#6d2077', fare: '$20.00 MXN', feederFare: '$16.00 MXN' }
         };
 
-        // ================= CUADRÍCULA DE ZONAS DE LA CIUDAD =================
-        const ZONE_COLS = [
-            { code: 'A', x0: 20,   x1: 380,  dir: 'Poniente Extremo' },
-            { code: 'B', x0: 380,  x1: 700,  dir: 'Poniente / Angelópolis' },
-            { code: 'C', x0: 700,  x1: 1020, dir: 'Franja Central (11 Sur / 5 Mayo)' },
-            { code: 'D', x0: 1020, x1: 1360, dir: 'Oriente / C.U. / Los Héroes' },
-            { code: 'E', x0: 1360, x1: 1900, dir: 'Oriente Extremo / Chachapa' }
-        ];
+        // ================= GESTIÓN DE ICONOS DE ESTACIÓN =================
+        const ICON_FOLDER = 'iconos_ruta_puebla_fa';
+        const ICON_EXTS = ['svg', 'png', 'webp', 'jpg'];
 
-        const ZONE_ROWS = [
-            { code: '1', y0: 20,   y1: 320,  dir: 'Sector Norte' },
-            { code: '2', y0: 320,  y1: 680,  dir: 'Sector Centro' },
-            { code: '3', y0: 680,  y1: 1040, dir: 'Sector Sur-Centro' },
-            { code: '4', y0: 1040, y1: 1450, dir: 'Sector Sur / Periférico' }
-        ];
-
-        const CITY_ZONES = {
-            'A1': { title: 'CORREDOR FINSA · CUAUTLANCINGO', sub: 'Planta VW · Parque Industrial · Misiones', fill: '#f3e8ff' },
-            'B1': { title: 'CAPU · BLVRD. NORTE · SAN FELIPE', sub: 'Central Camionera · Autopista México-Puebla', fill: '#e0f2fe' },
-            'C1': { title: 'CHINA POBLANA · CENTRAL DE ABASTOS', sub: 'Diagonal Defensores · Sta. María · La Ciénega', fill: '#fef3c7' },
-            'D1': { title: 'LOS FUERTES · TECNOLÓGICO · RESURRECCIÓN', sub: 'Zona Histórica Cívica · Parque Industrial 2000', fill: '#dcfce7' },
-            'E1': { title: 'AMALUCAN · BOSQUES · CHACHAPA', sub: 'Cerro de Amalucan · Amozoc · Carr. Federal', fill: '#e0e7ff' },
-
-            'A2': { title: 'CHOLULA · FORJADORES · MOMOXPAN', sub: 'San Pedro Cholula · Recta a Cholula · Zerezotla', fill: '#f3e8ff' },
-            'B2': { title: 'LA PAZ · JUÁREZ · REFORMA SUR', sub: 'Cerro de La Paz · Av. Juárez · Esmeralda', fill: '#e0f2fe' },
-            'C2': { title: 'CENTRO HISTÓRICO · ANALCO · PASEO BRAVO', sub: 'Zócalo · El Carmen · San Francisco · Fiscalía', fill: '#fef3c7', highlight: true },
-            'D2': { title: 'PARQUE ECOLÓGICO · XONACA · MARAVILLAS', sub: 'Blvd. 18 de Noviembre · Estadio Cuauhtémoc', fill: '#dcfce7' },
-            'E2': { title: 'CLAVIJERO · CORREDOR ORIENTE', sub: 'Encinar · Casa Blanca · Periférico Oriente', fill: '#e0e7ff' },
-
-            'A3': { title: 'TLAXCALANCINGO · TONANTZINTLA · CHIPILO', sub: 'Carr. Federal Atlixco · Acatepec · Ocoyucan', fill: '#f3e8ff' },
-            'B3': { title: 'ANGELÓPOLIS · ATLIXCÁYOTL · CD. JUDICIAL', sub: 'Estrella de Puebla · Cúmulo de Virgo · Las Ánimas', fill: '#e0f2fe' },
-            'C3': { title: '11 SUR · ALPHA · MAYORAZGO · TORRECILLAS', sub: 'Agua Santa · Bugambilias · Nacional · Las Torres', fill: '#fef3c7' },
-            'D3': { title: 'C.U. BUAP · SAN BALTAZAR · XILOTZINGO', sub: 'Ciudad Universitaria · 24 Sur · Tres Cruces', fill: '#dcfce7' },
-            'E3': { title: 'ALPINO · LA CALERA · FLOR DEL BOSQUE', sub: 'Reserva Ecológica · Camino al Batán', fill: '#e0e7ff' },
-
-            'A4': { title: 'LOMAS DE ANGELÓPOLIS · OCOYUCAN', sub: 'Sonata · Cascatta · San Bernabé Temoxtitla', fill: '#f3e8ff' },
-            'B4': { title: 'SAN RAMÓN · CASTILLOTLA · CENTRO SUR', sub: 'Periférico Poniente · Agua Santa Sur · Santa Clara', fill: '#e0f2fe' },
-            'C4': { title: 'MARGARITAS · COLOSIO · BALCONES DEL SUR', sub: '11 Sur Terminal · Guadalupe Hidalgo · Minerales', fill: '#fef3c7' },
-            'D4': { title: 'VALSEQUILLO · LOS HÉROES · TETELA', sub: 'Periférico Suroriente · Presa de Valsequillo', fill: '#dcfce7' },
-            'E4': { title: 'SAN FRANCISCO TOTIMEHUACÁN', sub: 'Corredor Suroriente · Africam Safari', fill: '#e0e7ff' }
-        };
-
-        function getZoneForPoint(x, y) {
-            const col = ZONE_COLS.find(c => x >= c.x0 && x < c.x1) || ZONE_COLS[ZONE_COLS.length - 1];
-            const row = ZONE_ROWS.find(r => y >= r.y0 && y < r.y1) || ZONE_ROWS[ZONE_ROWS.length - 1];
-            const id = `${col.code}${row.code}`;
-            const meta = CITY_ZONES[id] || { title: `ZONA ${id}`, sub: `${col.dir} · ${row.dir}` };
-            return { id, ...meta };
+        /**
+         * Convierte el nombre de la estación al formato de archivo:
+         * "16 de Septiembre" -> "16_de_Septiembre"
+         * "Camino Real (Atlixco)" -> "Camino_Real_Atlixco"
+         */
+        function formatStationIconSlug(stationName) {
+            return stationName
+                .trim()
+                .replace(/^Terminal\s+/i, '') // Opcional: limpia prefijo Terminal si el archivo no lo lleva (se prueban ambas variantes)
+                .replace(/[().,/\\'"¿?¡!·\-]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, '_');
         }
 
-        function renderZoneGrid() {
-            const layer = document.getElementById('zones-grid-layer');
-            if (!layer) return;
-            layer.innerHTML = '';
+        function formatRawStationSlug(stationName) {
+            return stationName
+                .trim()
+                .replace(/[().,/\\'"¿?¡!·\-]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, '_');
+        }
 
-            // 1. Celdas de zona con color pastel muy sutil y bordes limpios
-            ZONE_ROWS.forEach(row => {
-                ZONE_COLS.forEach(col => {
-                    const id = `${col.code}${row.code}`;
-                    const meta = CITY_ZONES[id];
-                    const w = col.x1 - col.x0;
-                    const h = row.y1 - row.y0;
+        /**
+         * Devuelve lista ordenada de rutas candidatas para el icono de una estación en una línea dada
+         * Formato principal: iconos_ruta_puebla_fa/[LX]_[Nombre_de_la_estacion].(svg|png|...)
+         */
+        function getStationIconCandidates(lineId, stationName) {
+            const rawSlug = formatRawStationSlug(stationName);
+            const cleanSlug = formatStationIconSlug(stationName);
+            const slugs = rawSlug === cleanSlug ? [rawSlug] : [rawSlug, cleanSlug];
+            const urls = [];
+            for (const slug of slugs) {
+                for (const ext of ICON_EXTS) {
+                    urls.push(`${ICON_FOLDER}/${lineId}_${slug}.${ext}`);
+                }
+            }
+            return urls;
+        }
 
-                    layer.appendChild(createSVGElement('rect', {
-                        x: col.x0, y: row.y0, width: w, height: h,
-                        fill: meta.fill,
-                        opacity: meta.highlight ? '0.45' : '0.22',
-                        stroke: meta.highlight ? '#f59e0b' : '#cbd5e1',
-                        'stroke-width': meta.highlight ? '1.8' : '1.1',
-                        'stroke-dasharray': meta.highlight ? '8 4' : '5 5'
-                    }));
+        // Caché para verificar existencia de iconos sin parpadeos y compartir entre SVG y Tarjeta
+        const iconResolveCache = new Map();
+        function resolveStationIconUrl(lineId, stationName) {
+            const key = `${lineId}::${stationName}`;
+            if (iconResolveCache.has(key)) return iconResolveCache.get(key);
 
-                    // Badge de coordenada en esquina superior izquierda de cada celda (ej. C2)
-                    const badgeG = createSVGElement('g', { transform: `translate(${col.x0 + 10}, ${row.y0 + 10})` });
-                    badgeG.appendChild(createSVGElement('rect', {
-                        x: 0, y: 0, width: 28, height: 18, rx: 5,
-                        fill: '#ffffff', opacity: '0.85', stroke: '#cbd5e1', 'stroke-width': '1'
-                    }));
-                    const codeTxt = createSVGElement('text', {
-                        x: 14, y: 12.5, 'text-anchor': 'middle', class: 'zone-coord-badge'
-                    });
-                    codeTxt.textContent = id;
-                    badgeG.appendChild(codeTxt);
-
-                    // Título del sector urbano
-                    const titleTxt = createSVGElement('text', {
-                        x: 36, y: 12.5,
-                        fill: meta.highlight ? '#b45309' : '#64748b',
-                        opacity: meta.highlight ? '0.92' : '0.78',
-                        class: 'zone-grid-title'
-                    });
-                    titleTxt.textContent = meta.title;
-                    badgeG.appendChild(titleTxt);
-
-                    // Subtítulo de colonias / hitos
-                    const subTxt = createSVGElement('text', {
-                        x: 36, y: 25,
-                        fill: meta.highlight ? '#92400e' : '#94a3b8',
-                        opacity: '0.85',
-                        class: 'zone-grid-sub'
-                    });
-                    subTxt.textContent = meta.sub;
-                    badgeG.appendChild(subTxt);
-
-                    layer.appendChild(badgeG);
-                });
+            const candidates = getStationIconCandidates(lineId, stationName);
+            const promise = new Promise((resolve) => {
+                let idx = 0;
+                const tryNext = () => {
+                    if (idx >= candidates.length) {
+                        resolve(null);
+                        return;
+                    }
+                    const url = candidates[idx++];
+                    const img = new Image();
+                    img.onload = () => resolve(url);
+                    img.onerror = () => tryNext();
+                    img.src = url;
+                };
+                tryNext();
             });
 
-            // 2. Cabeceras exteriores de coordenadas (A-E arriba, 1-4 izquierda)
-            ZONE_COLS.forEach(col => {
-                const cx = (col.x0 + col.x1) / 2;
-                const pill = createSVGElement('g', { transform: `translate(${cx}, 10)` });
-                pill.appendChild(createSVGElement('rect', {
-                    x: -14, y: -6, width: 28, height: 16, rx: 8, fill: '#1e293b', opacity: '0.75'
-                }));
-                const t = createSVGElement('text', {
-                    x: 0, y: 5.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '10', 'font-weight': '800'
-                });
-                t.textContent = col.code;
-                pill.appendChild(t);
-                layer.appendChild(pill);
-            });
-
-            ZONE_ROWS.forEach(row => {
-                const cy = (row.y0 + row.y1) / 2;
-                const pill = createSVGElement('g', { transform: `translate(10, ${cy})` });
-                pill.appendChild(createSVGElement('rect', {
-                    x: -8, y: -11, width: 18, height: 22, rx: 8, fill: '#1e293b', opacity: '0.75'
-                }));
-                const t = createSVGElement('text', {
-                    x: 1, y: 3.5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': '10', 'font-weight': '800'
-                });
-                t.textContent = row.code;
-                pill.appendChild(t);
-                layer.appendChild(pill);
-            });
+            iconResolveCache.set(key, promise);
+            return promise;
         }
 
         const GEO_OVERRIDES = {};
@@ -438,15 +339,15 @@
 
         // ---- Nodos de correspondencia troncal ----
         const K_DIAG = S('Constitución 11 Norte', { at: [720, 260], geo: [19.0603, -98.2120], lp: 'tr',
-            note: 'Correspondencia L1 ↔ L2 y enlace alimentador hacia CAPU, Blvd. Norte y Central de Abastos.' });
+            note: 'Correspondencia L1 ↔ L2 y enlace alimentador hacia CAPU y Central de Abastos.' });
         const K_CHINA = S('China Poblana', { at: [960, 260], geo: [19.0640, -98.1925], lp: 'br',
-            note: 'Correspondencia L1 ↔ ramal CAPU de L3 y alimentadoras de Blvd. Norte / Xonaca.' });
+            note: 'Correspondencia L1 ↔ ramal CAPU de L3.' });
         const K_ALPHA = S('Alpha', { at: [720, 598], geo: [19.0230, -98.2240], lp: 'l',
             note: 'Correspondencia L2 ↔ ramal Alpha de L3.' });
         const K_CAMACHO = S('C.C. Camacho Espíritu', { at: [960, 598], geo: [19.0195, -98.2015], lp: 'r', type: 'interchange',
             note: 'Bifurcación L3: ramal CAPU / Alpha / Valsequillo.' });
         const K_VALSE = S('Terminal Valsequillo', { at: [1240, 1190], geo: [18.9780, -98.1670], type: 'terminal', lp: 'r',
-            note: 'Terminal sur compartida L3 / L4 y nodo alimentador hacia Los Héroes, Totimehuacán y San Baltazar Tetela.' });
+            note: 'Terminal sur compartida L3 / L4 y nodo alimentador hacia Los Héroes y San Baltazar Tetela.' });
 
         const names = (list) => list.map(n => S(n));
         const flipAll = (list) => list.map(n => S(n, { flip: true }));
@@ -497,7 +398,7 @@
                         note: 'Cruce con L4 en Periférico Ecológico.' }),
                     ...names(['C.C. Centro Sur', 'Olivos', 'Independencia', 'Pino Suárez', 'Azaleas', 'Tabachines']),
                     S('Terminal Margaritas', { lp: 'b', geo: [18.9550, -98.2455],
-                        note: 'Hub alimentador sur: rutas A21, A22, A23 y A27 hacia San Ramón, Colosio y Agua Santa.' })
+                        note: 'Hub alimentador sur: rutas A21, A22 y A23 hacia San Ramón y Colosio.' })
                 ]
             },
             {
@@ -516,7 +417,7 @@
                 path: [[560, 160], [860, 160], [960, 260], [960, 598]],
                 seq: [
                     S('Terminal CAPU', { lp: 'l', geo: [19.0720, -98.2150],
-                        note: 'Hub intermodal norte: L3 Ramal CAPU + alimentadoras A33, A34 y A301.' }),
+                        note: 'Hub intermodal norte: L3 Ramal CAPU + alimentadoras A33 (L2) y A301 (L3).' }),
                     ...names(['Boulevard Norte', 'Hidalgo', 'Unión']), S('Guadalupe Victoria', { flip: true }),
                     K_CHINA,
                     ...names(['Santa María', 'San Antonio', 'Xanenetla', 'San Francisco']),
@@ -551,33 +452,23 @@
             }
         ];
 
-        /**
-         * RUTAS ALIMENTADORAS E INTEGRADORAS (CON PARADAS AMPLIADAS Y CARRILES PARALELOS)
-         * - Cuando una alimentadora comparte trayectoria con una troncal (ej. A33 por Blvd. Norte,
-         *   A31 por 11 Sur/3 Sur, A303 por Periférico, I43 por Atlixcáyotl, A11 por Blvd. Atlixco/11 Sur),
-         *   el algoritmo `assignFeederLanes()` detecta automáticamente la colisión con la troncal y
-         *   desplaza el trazo de la alimentadora a un carril paralelo visible junto a la línea gruesa,
-         *   mostrando todas sus paradas intermedias sin quedar ocultas.
-         */
+        // ================= RUTAS ALIMENTADORAS E INTEGRADORAS =================
         const FEEDER_ROUTES = [
-            // ================= ALIMENTADORAS LÍNEA 1 =================
+            // L1
             {
                 id: 'A1', line: 'L1', name: 'A1 · San Bernabé Temoxtitla',
                 path: [[180, 940], [120, 1000], [120, 1110]],
                 stops: [
                     { name: 'Terminal Tlaxcalancingo', at: [180, 940], hub: true },
-                    { name: 'Camino Real a Santa Clara', at: [150, 970], stop: true, lp: 'l' },
-                    { name: 'Coltzingo', at: [120, 1055], stop: true, lp: 'l' },
                     { name: 'San Bernabé Temoxtitla', at: [120, 1110], terminal: true, lp: 'b' }
                 ],
-                note: 'Transbordo en Terminal Tlaxcalancingo (L1). Enlace directo hacia Coltzingo y San Bernabé Temoxtitla.'
+                note: 'Transbordo en Terminal Tlaxcalancingo (L1). Enlace directo hacia San Bernabé Temoxtitla.'
             },
             {
                 id: 'A2', line: 'L1', name: 'A2 · Santa Clara Ocoyucan',
                 path: [[180, 940], [70, 940], [40, 970]],
                 stops: [
                     { name: 'Terminal Tlaxcalancingo', at: [180, 940], hub: true },
-                    { name: 'Emiliano Zapata (Ocoyucan)', at: [125, 940], stop: true, lp: 't' },
                     { name: 'Santa Clara Ocoyucan', at: [40, 970], terminal: true, lp: 'l' }
                 ],
                 note: 'Transbordo en Terminal Tlaxcalancingo (L1) hacia cabecera de Ocoyucan.'
@@ -587,8 +478,7 @@
                 path: [[180, 940], [110, 870], [50, 870]],
                 stops: [
                     { name: 'Terminal Tlaxcalancingo', at: [180, 940], hub: true },
-                    { name: 'San Bernardino Tlaxcalancingo', at: [145, 905], stop: true, lp: 'r' },
-                    { name: 'Santa María Tonantzintla', at: [110, 870], stop: true, lp: 't' },
+                    { name: 'Santa María Tonantzintla', at: [110, 870], lp: 't' },
                     { name: 'San Francisco Acatepec', at: [50, 870], terminal: true, lp: 'l' }
                 ],
                 note: 'Transbordo en Terminal Tlaxcalancingo (L1) por carretera federal a Atlixco.'
@@ -598,94 +488,75 @@
                 path: [[180, 940], [180, 1040], [210, 1070]],
                 stops: [
                     { name: 'Terminal Tlaxcalancingo', at: [180, 940], hub: true },
-                    { name: 'Ex-Hacienda Santa Teresa', at: [180, 995], stop: true, lp: 'r' },
                     { name: 'San Antonio Cacalotepec', at: [210, 1070], terminal: true, lp: 'b' }
                 ],
                 note: 'Transbordo en Terminal Tlaxcalancingo (L1).'
             },
             {
                 id: 'A6', line: 'L1', name: 'A6 · Lomas de Angelópolis / Cúmulo',
-                // Coincide parcialmente con L1 entre Estrellas del Sur [330,790] y Hospital Niño Poblano [282,838],
-                // por lo que ahora corre en carril paralelo junto a L1 antes de girar hacia Angelópolis!
-                path: [[282, 838], [330, 790], [430, 890], [540, 890], [570, 920], [720, 920]],
+                path: [[330, 790], [430, 890], [540, 890], [570, 920], [720, 920]],
                 stops: [
-                    { name: 'Hospital Niño Poblano', at: [282, 838], hub: true },
                     { name: 'Estrellas del Sur', at: [330, 790], hub: true },
-                    { name: 'Complejo Cultural Universitario', at: [430, 890], stop: true, lp: 'b' },
                     { name: 'Zona Angelópolis', at: [540, 890], hub: true, lp: 't' },
-                    { name: 'Vía Atlixcáyotl / Cúmulo', at: [635, 920], stop: true, lp: 't' },
                     { name: 'Cúmulo de Virgo (L2)', at: [720, 920], hub: true }
                 ],
-                note: 'Corredor transversal clave: corre en carril paralelo a L1 entre Niño Poblano y Estrellas del Sur, cruza Zona Angelópolis (A36 e I43) y conecta con L2.'
+                note: 'Corredor transversal clave: une L1 (Estrellas del Sur) con Zona Angelópolis (cruza con A36 e I43) y transborda con L2.'
             },
             {
                 id: 'A6A', line: 'L1', name: 'A6A · Ciudad Judicial / Recta',
-                // Corre en paralelo a L4 entre Ciudad Judicial [380,813] y Recta a Cholula [300,540]
-                path: [[248, 872], [321, 872], [380, 813], [300, 733], [300, 630], [300, 540]],
+                path: [[248, 872], [321, 872], [380, 813], [300, 733], [300, 540]],
                 stops: [
                     { name: 'Casa de Ángeles', at: [248, 872], hub: true },
-                    { name: 'Periférico / Blvd. Atlixco', at: [321, 872], stop: true, lp: 'b' },
                     { name: 'Ciudad Judicial', at: [380, 813], hub: true },
-                    { name: 'Camino Real (Atlixco)', at: [300, 630], hub: true },
                     { name: 'Recta a Cholula', at: [300, 540], hub: true }
                 ],
-                note: 'Enlace transversal entre L1 y L4: corre en paralelo a L4 por Periférico desde Ciudad Judicial hasta Recta a Cholula.'
+                note: 'Enlace transversal entre L1 y L4 (Ciudad Judicial y Recta a Cholula).'
             },
             {
                 id: 'A8', line: 'L1', name: 'A8 · Bosques — Camino Real',
                 path: [[1360, 260], [1360, 170], [1410, 120]],
                 stops: [
                     { name: 'Bosques', at: [1360, 260], hub: true },
-                    { name: 'Blvd. Xonacatepec / Bosques', at: [1360, 205], stop: true, lp: 'l' },
                     { name: 'Bosques de San Sebastián / Camino Real', at: [1410, 120], terminal: true, lp: 'r' }
                 ],
-                note: 'Conecta estación Bosques (L1) con sector norte de Bosques de San Sebastián.'
+                note: 'Enfoque en transbordo: conecta estación Bosques (L1) con sector norte de Bosques de San Sebastián.'
             },
             {
                 id: 'A9', line: 'L1', name: 'A9 · Bosques — Reforma / Amalucan',
                 path: [[1325, 260], [1385, 200], [1460, 200]],
                 stops: [
                     { name: 'Amalucan', at: [1325, 260], hub: true },
-                    { name: 'Inf. Amalucan / Plazuela', at: [1385, 200], stop: true, lp: 't' },
                     { name: 'Col. Reforma / Cerro Amalucan', at: [1460, 200], terminal: true, lp: 'r' }
                 ],
-                note: 'Conecta estación Amalucan (L1) con colonias periféricas del nororiente.'
+                note: 'Enfoque en transbordo: conecta estación Amalucan (L1) con colonias periféricas del nororiente.'
             },
             {
                 id: 'A10', line: 'L1', name: 'A10 · Chachapa — Centro / Analco',
-                path: [[1580, 260], [1580, 450], [1260, 450], [960, 450], [720, 450]],
+                path: [[1580, 260], [1580, 450], [960, 450], [720, 450]],
                 stops: [
                     { name: 'Terminal Chachapa', at: [1580, 260], hub: true },
-                    { name: 'Casa Blanca / Carr. Federal', at: [1580, 360], stop: true, lp: 'r' },
-                    { name: 'Col. Clavijero / Periférico', at: [1420, 450], stop: true, lp: 't' },
-                    { name: 'Parque Ecológico / 24 Sur', at: [1120, 450], stop: true, lp: 't' },
                     { name: 'Analco (L3)', at: [960, 450], hub: true },
                     { name: 'Paseo Bravo (L2)', at: [720, 450], hub: true }
                 ],
-                note: 'Corredor oriente-centro: conecta Terminal Chachapa (L1) con L3 (Analco) y L2 (Paseo Bravo) pasando por Clavijero y Parque Ecológico.'
+                note: 'Corredor oriente-centro: conecta Terminal Chachapa (L1) con L3 (Analco) y L2 (Paseo Bravo) cruzando con A11.'
             },
             {
                 id: 'A11', line: 'L1', name: 'A11 · Tlaxcalancingo — Centro',
-                // Coincide en paralelo con L1 desde Tlaxcalancingo hasta Estrellas del Sur, luego cruza hacia L2 y L3
-                path: [[180, 940], [330, 790], [500, 790], [720, 570], [720, 450], [960, 450]],
+                path: [[180, 940], [440, 940], [720, 660], [720, 450], [960, 450]],
                 stops: [
                     { name: 'Terminal Tlaxcalancingo', at: [180, 940], hub: true },
-                    { name: 'Estrellas del Sur', at: [330, 790], hub: true },
-                    { name: 'Av. Juárez / Reforma Sur', at: [530, 760], stop: true, lp: 't' },
-                    { name: 'Espinosa Yglesias (L2)', at: [720, 570], stop: true, lp: 'r' },
                     { name: 'Paseo Bravo (L2)', at: [720, 450], hub: true },
                     { name: 'Analco (L3)', at: [960, 450], hub: true }
                 ],
-                note: 'Corredor poniente-centro: avanza en paralelo a L1 hasta Estrellas del Sur y luego en paralelo a L2 hasta Paseo Bravo y Analco.'
+                note: 'Corredor poniente-centro: conecta Terminal Tlaxcalancingo (L1) con el Centro Histórico (L2 y L3).'
             },
 
-            // ================= ALIMENTADORAS LÍNEA 2 =================
+            // L2
             {
                 id: 'A21', line: 'L2', name: 'A21 · San Ramón 4ta Sección',
                 path: [[720, 1240], [630, 1330], [630, 1390]],
                 stops: [
                     { name: 'Terminal Margaritas', at: [720, 1240], hub: true },
-                    { name: 'Prol. 11 Sur / Agua Santa', at: [675, 1285], stop: true, lp: 'r' },
                     { name: 'San Ramón (Hub Sur)', at: [630, 1330], hub: true, lp: 'l' },
                     { name: 'San Ramón 4ta Sección', at: [630, 1390], terminal: true, lp: 'b' }
                 ],
@@ -696,17 +567,15 @@
                 path: [[720, 1240], [720, 1360], [750, 1390]],
                 stops: [
                     { name: 'Terminal Margaritas', at: [720, 1240], hub: true },
-                    { name: 'Guadalupe Hidalgo', at: [720, 1305], stop: true, lp: 'r' },
                     { name: 'Col. Luis Donaldo Colosio', at: [750, 1390], terminal: true, lp: 'b' }
                 ],
-                note: 'Transbordo en Terminal Margaritas (L2) hacia Guadalupe Hidalgo y Colosio.'
+                note: 'Transbordo en Terminal Margaritas (L2) hacia el extremo sur.'
             },
             {
                 id: 'A23', line: 'L2', name: 'A23 · San Ramón 3ra Sección',
                 path: [[720, 1240], [630, 1240], [630, 1330], [570, 1390]],
                 stops: [
                     { name: 'Terminal Margaritas', at: [720, 1240], hub: true },
-                    { name: 'Castillotla Sur', at: [630, 1240], stop: true, lp: 't' },
                     { name: 'San Ramón (Hub Sur)', at: [630, 1330], hub: true },
                     { name: 'San Ramón 3ra Sección', at: [570, 1390], terminal: true, lp: 'l' }
                 ],
@@ -717,27 +586,24 @@
                 path: [[720, 1200], [580, 1200], [530, 1150]],
                 stops: [
                     { name: 'Tabachines', at: [720, 1200], hub: true },
-                    { name: 'Inf. Agua Santa', at: [640, 1200], stop: true, lp: 'b' },
                     { name: 'Hacienda Santa Clara / Valle Paraíso', at: [530, 1150], terminal: true, lp: 'l' }
                 ],
-                note: 'Conecta estación Tabachines (L2) con Agua Santa y Hacienda Santa Clara.'
+                note: 'Enfoque en transbordo: conecta estación Tabachines (L2) hacia el poniente de la 11 Sur.'
             },
             {
                 id: 'A25', line: 'L2', name: 'A25 · Santa Lucía',
                 path: [[720, 1125], [570, 1125], [530, 1165]],
                 stops: [
                     { name: 'Pino Suárez', at: [720, 1125], hub: true },
-                    { name: 'San Isidro Castillotla', at: [635, 1125], stop: true, lp: 't' },
                     { name: 'Santa Lucía', at: [530, 1165], terminal: true, lp: 'l' }
                 ],
-                note: 'Conecta estación Pino Suárez (L2) con San Isidro Castillotla y Santa Lucía.'
+                note: 'Enfoque en transbordo: conecta estación Pino Suárez (L2) con Santa Lucía.'
             },
             {
                 id: 'A26', line: 'L2', name: 'A26 · Balcones del Sur / Minerales',
                 path: [[720, 1088], [840, 1088], [930, 1178], [930, 1260]],
                 stops: [
                     { name: 'Independencia', at: [720, 1088], hub: true },
-                    { name: '3 Sur / Calle Oaxaca', at: [840, 1088], stop: true, lp: 't' },
                     { name: 'Balcones del Sur (Hub)', at: [930, 1178], hub: true, lp: 'r' },
                     { name: 'Minerales del Sur', at: [930, 1260], terminal: true, lp: 'b' }
                 ],
@@ -748,52 +614,43 @@
                 path: [[720, 1040], [560, 1040], [520, 1000]],
                 stops: [
                     { name: 'C.C. Centro Sur', at: [720, 1040], hub: true },
-                    { name: 'Ampliación Castillotla', at: [630, 1040], stop: true, lp: 'b' },
                     { name: 'Castillotla', at: [520, 1000], terminal: true, lp: 'l' }
                 ],
-                note: 'Conecta C.C. Centro Sur (L2) con Castillotla.'
+                note: 'Enfoque en transbordo: conecta C.C. Centro Sur (L2) con Castillotla.'
             },
             {
                 id: 'A29', line: 'L2', name: 'A29 · Balcones del Sur (vía 16 Sept.)',
                 path: [[720, 942], [870, 942], [960, 1032], [960, 1148], [930, 1178]],
                 stops: [
                     { name: 'Yucatán', at: [720, 942], hub: true },
-                    { name: 'Mayorazgo / 16 de Septiembre', at: [870, 942], stop: true, lp: 't' },
                     { name: '16 de Septiembre (L4)', at: [960, 1063], hub: true },
-                    { name: 'Loma Bella / 16 Sept. Sur', at: [960, 1120], stop: true, lp: 'r' },
                     { name: 'Balcones del Sur (Hub)', at: [930, 1178], hub: true }
                 ],
-                note: 'Transbordo en Yucatán (L2) y cruce con L4 en 16 de Septiembre rumbo a Loma Bella y Balcones del Sur.'
+                note: 'Transbordo en Yucatán (L2) y cruce con L4 en 16 de Septiembre rumbo a Balcones del Sur.'
             },
             {
                 id: 'A30', line: 'L2', name: 'A30 · Hacienda del Cobre',
                 path: [[720, 942], [810, 1032], [880, 1032]],
                 stops: [
                     { name: 'Yucatán', at: [720, 942], hub: true },
-                    { name: 'San Bartolo / Periférico', at: [770, 992], stop: true, lp: 'l' },
                     { name: 'Hacienda del Cobre', at: [880, 1032], terminal: true, lp: 'r' }
                 ],
-                note: 'Salida desde estación Yucatán (L2) hacia Hacienda del Cobre.'
+                note: 'Enfoque en transbordo: salida desde estación Yucatán (L2).'
             },
             {
                 id: 'A31', line: 'L2', name: 'A31 · Balcones del Sur (vía 3 Sur)',
-                // Comparte eje vertical con L2 entre Yucatán y Olivos, desplazándose en carril paralelo visible!
-                path: [[720, 942], [720, 1130], [882, 1130], [930, 1178]],
+                path: [[720, 942], [750, 942], [750, 1130], [882, 1130], [930, 1178]],
                 stops: [
                     { name: 'Yucatán', at: [720, 942], hub: true },
-                    { name: 'Periférico / 11 Sur', at: [720, 1003], hub: true },
-                    { name: 'Olivos / 3 Sur', at: [720, 1065], stop: true, lp: 'r' },
-                    { name: 'Gran Avenida / 3 Sur', at: [810, 1130], stop: true, lp: 'b' },
                     { name: 'Balcones del Sur (Hub)', at: [930, 1178], hub: true }
                 ],
-                note: 'Corredor paralelo a L2 desde Yucatán hasta Olivos y por 3 Sur hasta Balcones del Sur.'
+                note: 'Corredor paralelo por 3 Sur desde Yucatán (L2) hasta Balcones del Sur.'
             },
             {
                 id: 'A32', line: 'L2', name: 'A32 · Torrecillas — Los Héroes',
                 path: [[720, 894], [960, 894], [1130, 1064], [1130, 1190]],
                 stops: [
                     { name: 'Torrecillas', at: [720, 894], hub: true },
-                    { name: 'Av. Nacional / Las Torres', at: [840, 894], stop: true, lp: 't' },
                     { name: 'Las Torres (L3)', at: [1072, 882], hub: true },
                     { name: 'Los Héroes (Hub Suroriente)', at: [1130, 1064], hub: true, lp: 'r' },
                     { name: 'Héroes (L4)', at: [1130, 1190], hub: true }
@@ -801,58 +658,49 @@
                 note: 'Gran eje transversal sur: une L2 (Torrecillas), L3 (Las Torres) y L4 (Héroes), cruzando con A302 y A303.'
             },
             {
-                id: 'A33', line: 'L2', name: 'A33 · Diagonal — CAPU (vía Blvd. Norte)',
-                // Recorre en carril paralelo a L3 Ramal CAPU por Blvd. Norte [560,160] -> [720,160] y baja a L1/L2!
-                path: [[720, 260], [720, 160], [560, 160]],
+                id: 'A33', line: 'L2', name: 'A33 · Diagonal — CAPU',
+                path: [[720, 260], [720, 220], [660, 160], [560, 160]],
                 stops: [
                     { name: 'Constitución 11 Norte', at: [720, 260], hub: true },
-                    { name: 'Blvd. Norte / 15 Norte', at: [720, 205], stop: true, lp: 'r' },
-                    { name: 'Boulevard Norte (L3)', at: [640, 160], stop: true, lp: 't' },
                     { name: 'Terminal CAPU', at: [560, 160], hub: true }
                 ],
-                note: 'Enlace directo L1/L2 (Constitución 11 Norte) ↔ L3 (Terminal CAPU) circulando en paralelo por Boulevard Norte.'
+                note: 'Enlace directo L1/L2 (Constitución 11 Norte) ↔ L3 (Terminal CAPU).'
             },
             {
                 id: 'A35', line: 'L2', name: 'A35 · Diagonal — Central de Abastos',
                 path: [[720, 260], [720, 100], [840, 100]],
                 stops: [
                     { name: 'Constitución 11 Norte', at: [720, 260], hub: true },
-                    { name: 'Villa Frontera / Autopista', at: [720, 140], stop: true, lp: 'l' },
                     { name: 'Central de Abastos', at: [840, 100], terminal: true, lp: 'r' }
                 ],
-                note: 'Conecta extremo norte de L2 / L1 con Villa Frontera y Central de Abastos.'
+                note: 'Enfoque en transbordo: conecta extremo norte de L2 / L1 con Central de Abastos.'
             },
             {
                 id: 'A36', line: 'L2', name: 'A36 · Torrecillas — Angelópolis',
                 path: [[720, 894], [544, 894], [540, 890], [440, 890], [380, 830]],
                 stops: [
                     { name: 'Torrecillas', at: [720, 894], hub: true },
-                    { name: 'Blvd. Municipio Libre / 11 Sur', at: [635, 894], stop: true, lp: 'b' },
                     { name: 'Zona Angelópolis', at: [540, 890], hub: true },
                     { name: 'Auditorio Metropolitano', at: [380, 830], terminal: true, lp: 'l' }
                 ],
-                note: 'Une L2 (Torrecillas) con Zona Angelópolis y Auditorio Metropolitano, cruzando con A6 (L1) e I43 (L4).'
+                note: 'Une L2 (Torrecillas) con Zona Angelópolis, cruzando con A6 (L1) e I43 (L4).'
             },
 
-            // ================= ALIMENTADORAS LÍNEA 3 =================
+            // L3
             {
                 id: 'A301', line: 'L3', name: 'A301 · CAPU — La Paz',
                 path: [[560, 160], [470, 250], [470, 380]],
                 stops: [
                     { name: 'Terminal CAPU', at: [560, 160], hub: true },
-                    { name: 'Blvd. Atlixco / Hermanos Serdán', at: [470, 250], stop: true, lp: 'l' },
-                    { name: 'Teziutlán Sur / La Paz', at: [470, 315], stop: true, lp: 'l' },
                     { name: 'Col. La Paz / Juárez', at: [470, 380], terminal: true, lp: 'l' }
                 ],
-                note: 'Transbordo en Terminal CAPU (L3) hacia Hermanos Serdán, Avenida Juárez y Colonia La Paz.'
+                note: 'Transbordo en Terminal CAPU (L3) hacia Avenida Juárez y Colonia La Paz.'
             },
             {
                 id: 'A302', line: 'L3', name: 'A302 · C.U. BUAP — Los Héroes (14 Sur)',
                 path: [[1036, 846], [1130, 846], [1130, 1064], [1180, 1114]],
                 stops: [
                     { name: 'C.U. BUAP', at: [1036, 846], hub: true },
-                    { name: 'Facultad de Arquitectura / 14 Sur', at: [1130, 846], stop: true, lp: 'r' },
-                    { name: '14 Sur / Las Torres', at: [1130, 950], stop: true, lp: 'l' },
                     { name: 'Los Héroes (Hub Suroriente)', at: [1130, 1064], hub: true },
                     { name: 'Los Héroes 2da Sección', at: [1180, 1114], terminal: true, lp: 'r' }
                 ],
@@ -860,89 +708,78 @@
             },
             {
                 id: 'A303', line: 'L3', name: 'A303 · Valsequillo — Los Héroes / Periférico',
-                // Corre en carril paralelo junto a L3 troncal entre Terminal Valsequillo y Arboledas antes de girar a Los Héroes!
-                path: [[1240, 1190], [1240, 1050], [1130, 1050], [1130, 1064]],
+                path: [[1240, 1190], [1240, 1120], [1130, 1010], [1130, 1064]],
                 stops: [
                     { name: 'Terminal Valsequillo', at: [1240, 1190], hub: true },
-                    { name: 'Camacho 2404 / Periférico', at: [1240, 1120], stop: true, lp: 'r' },
-                    { name: 'Arboledas (L3)', at: [1240, 1050], stop: true, lp: 'r' },
-                    { name: 'Periférico Ecológico / 14 Sur', at: [1185, 1050], stop: true, lp: 't' },
                     { name: 'Los Héroes (Hub Suroriente)', at: [1130, 1064], hub: true }
                 ],
-                note: 'Enlace entre Terminal Valsequillo (L3/L4) y Fraccionamiento Los Héroes en carril paralelo a L3.'
+                note: 'Enlace entre Terminal Valsequillo (L3/L4) y Fraccionamiento Los Héroes.'
             },
             {
                 id: 'A304', line: 'L3', name: 'A304 · Las Torres — Municipio Libre',
                 path: [[1072, 882], [1142, 812], [1220, 812]],
                 stops: [
                     { name: 'Las Torres', at: [1072, 882], hub: true },
-                    { name: '10 Sur', at: [1142, 812], stop: true, lp: 't' },
                     { name: 'Blvd. Municipio Libre / Ejido', at: [1220, 812], terminal: true, lp: 'r' }
                 ],
-                note: 'Salida desde estación Las Torres (L3) hacia Municipio Libre y Ejido.'
+                note: 'Enfoque en transbordo: salida desde estación Las Torres (L3).'
             },
             {
                 id: 'A305', line: 'L3', name: 'A305 · Xilotzingo — C.U. / 24 Sur',
                 path: [[1110, 920], [1170, 860], [1170, 780]],
                 stops: [
                     { name: 'Xilotzingo', at: [1110, 920], hub: true },
-                    { name: 'C.U. / Blvd. 5 de Mayo', at: [1170, 860], stop: true, lp: 'r' },
                     { name: '24 Sur / Tres Cruces', at: [1170, 780], terminal: true, lp: 'r' }
                 ],
-                note: 'Conecta estación Xilotzingo (L3) con corredor 24 Sur y Tres Cruces.'
+                note: 'Enfoque en transbordo: conecta estación Xilotzingo (L3) con corredor 24 Sur.'
             },
             {
                 id: 'A306', line: 'L3', name: 'A306 · Valsequillo — San Baltazar Tetela',
                 path: [[1240, 1190], [1340, 1290], [1340, 1360]],
                 stops: [
                     { name: 'Terminal Valsequillo', at: [1240, 1190], hub: true },
-                    { name: 'San Francisco Totimehuacán', at: [1290, 1240], stop: true, lp: 'r' },
                     { name: 'San Baltazar Tetela', at: [1340, 1360], terminal: true, lp: 'b' }
                 ],
-                note: 'Transbordo en Terminal Valsequillo (L3/L4) rumbo a Totimehuacán, presa de Valsequillo y Tetela.'
+                note: 'Transbordo en Terminal Valsequillo (L3/L4) rumbo a la presa de Valsequillo y Tetela.'
             },
 
-            // ================= INTEGRADORAS LÍNEA 4 =================
+            // L4
             {
                 id: 'I41', line: 'L4', name: 'I41 · FINSA — Misiones de San Francisco',
                 path: [[500, 80], [500, 35], [410, 35]],
                 stops: [
                     { name: 'Terminal FINSA', at: [500, 80], hub: true },
-                    { name: 'Parque Industrial FINSA', at: [500, 35], stop: true, lp: 'r' },
                     { name: 'Misiones de San Francisco', at: [410, 35], terminal: true, lp: 'l' }
                 ],
-                note: 'Conecta Terminal FINSA (L4) con el parque industrial y Misiones de San Francisco.'
+                note: 'Enfoque en transbordo: conecta Terminal FINSA (L4) con Misiones de San Francisco.'
             },
             {
                 id: 'I42', line: 'L4', name: 'I42 · Recta a Cholula — San Pedro Cholula',
                 path: [[300, 540], [180, 540], [140, 500]],
                 stops: [
                     { name: 'Recta a Cholula', at: [300, 540], hub: true },
-                    { name: 'Santiago Momoxpan', at: [235, 540], stop: true, lp: 't' },
                     { name: 'Centro San Pedro Cholula', at: [140, 500], terminal: true, lp: 'l' }
                 ],
-                note: 'Enlaza paradero Recta a Cholula (L4) con Momoxpan y San Pedro Cholula.'
+                note: 'Enfoque en transbordo: enlaza paradero Recta a Cholula (L4) con San Pedro Cholula.'
             },
             {
                 id: 'I43', line: 'L4', name: 'I43 · Vía Atlixcáyotl — Lomas / Angelópolis',
                 path: [[470, 1103], [570, 1003], [570, 920], [540, 890]],
                 stops: [
                     { name: 'Lomas de Angelópolis', at: [470, 1103], terminal: true, lp: 'b' },
-                    { name: 'Sonata / Distrito Lomas', at: [520, 1053], stop: true, lp: 'r' },
                     { name: 'Vía Atlixcáyotl', at: [570, 1003], hub: true },
                     { name: 'Zona Angelópolis', at: [540, 890], hub: true }
                 ],
-                note: 'Integra L4 (Vía Atlixcáyotl) con Sonata, Lomas de Angelópolis y el hub Zona Angelópolis (cruza con A6 y A36).'
+                note: 'Integra L4 (Vía Atlixcáyotl) con Lomas de Angelópolis y el hub Zona Angelópolis (cruza con A6 y A36).'
             },
             {
                 id: 'I44', line: 'L4', name: 'I44 · Hospital de la Mujer — Bugambilias',
                 path: [[840, 1003], [840, 960], [870, 930]],
                 stops: [
                     { name: 'Hospital de la Mujer', at: [840, 1003], hub: true },
-                    { name: 'Agua Santa Norte', at: [840, 960], stop: true, lp: 'l' },
                     { name: 'Bugambilias / Mayorazgo', at: [870, 930], terminal: true, lp: 'r' }
                 ],
-                note: 'Conecta paradero Hospital de la Mujer (L4) con Agua Santa y Bugambilias.'
+                note: 'Enfoque en transbordo: conecta paradero Hospital de la Mujer (L4) con Bugambilias.'
             }
         ];
 
@@ -987,80 +824,42 @@
             });
         })();
 
-        // ---------- Carriles paralelos: evita solapamiento entre alimentadoras Y con troncales ----------
-        const FEEDER_SEP = 5.4;       // separación mínima entre alimentadoras
-        const TRONCAL_CLEAR = 11.5;   // separación mínima respecto al eje de una troncal (8.5px ancho)
-
-        function extractSegments(pts, meta) {
-            const out = [];
-            for (let i = 0; i < pts.length - 1; i++) {
-                const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
-                const len = Math.hypot(x1 - x0, y1 - y0);
-                if (!len) continue;
-                let dx = (x1 - x0) / len, dy = (y1 - y0) / len, sign = 1;
-                if (dx < -1e-9 || (Math.abs(dx) < 1e-9 && dy < 0)) { dx = -dx; dy = -dy; sign = -1; }
-                const nx = -dy, ny = dx;
-                const c = nx * x0 + ny * y0, t0 = dx * x0 + dy * y0, t1 = dx * x1 + dy * y1;
-                out.push({ ...meta, dx, dy, sign, c, lo: Math.min(t0, t1), hi: Math.max(t0, t1) });
-            }
-            return out;
-        }
-
+        // ---------- Carriles paralelos ----------
+        const FEEDER_SEP = 4.8;
         function assignFeederLanes() {
-            const fSegs = [];
-            const tSegs = [];
-
-            TRONCAL_ROUTES.forEach((tr, ti) => {
-                tSegs.push(...extractSegments(tr.path, { ti }));
-            });
-
+            const segs = [];
             FEEDER_ROUTES.forEach((r, ri) => {
                 r.lane = 0;
-                fSegs.push(...extractSegments(r.path, { ri }));
+                for (let i = 0; i < r.path.length - 1; i++) {
+                    const [x0, y0] = r.path[i], [x1, y1] = r.path[i + 1];
+                    const len = Math.hypot(x1 - x0, y1 - y0);
+                    if (!len) continue;
+                    let dx = (x1 - x0) / len, dy = (y1 - y0) / len, sign = 1;
+                    if (dx < -1e-9 || (Math.abs(dx) < 1e-9 && dy < 0)) { dx = -dx; dy = -dy; sign = -1; }
+                    const nx = -dy, ny = dx;
+                    const c = nx * x0 + ny * y0, t0 = dx * x0 + dy * y0, t1 = dx * x1 + dy * y1;
+                    segs.push({ ri, dx, dy, sign, c, lo: Math.min(t0, t1), hi: Math.max(t0, t1) });
+                }
             });
-
-            // 1. Conflictos alimentadora <-> alimentadora
-            const fLinks = FEEDER_ROUTES.map(() => []);
-            for (let a = 0; a < fSegs.length; a++) for (let b = a + 1; b < fSegs.length; b++) {
-                const A = fSegs[a], B = fSegs[b];
+            const links = FEEDER_ROUTES.map(() => []);
+            for (let a = 0; a < segs.length; a++) for (let b = a + 1; b < segs.length; b++) {
+                const A = segs[a], B = segs[b];
                 if (A.ri === B.ri) continue;
                 if (Math.abs(A.dx * B.dy - A.dy * B.dx) > 1e-6 || A.dx * B.dx + A.dy * B.dy < 0) continue;
-                if (Math.abs(A.c - B.c) >= FEEDER_SEP * 2.5) continue;
+                if (Math.abs(A.c - B.c) >= FEEDER_SEP * 2) continue;
                 if (Math.min(A.hi, B.hi) - Math.max(A.lo, B.lo) < 5) continue;
-                fLinks[A.ri].push({ o: B.ri, sa: A.sign, sb: B.sign, ca: A.c, cb: B.c });
-                fLinks[B.ri].push({ o: A.ri, sa: B.sign, sb: A.sign, ca: B.c, cb: A.c });
+                links[A.ri].push({ o: B.ri, sa: A.sign, sb: B.sign, ca: A.c, cb: B.c });
+                links[B.ri].push({ o: A.ri, sa: B.sign, sb: A.sign, ca: B.c, cb: A.c });
             }
-
-            // 2. Conflictos alimentadora <-> troncal (para que el metrobús nunca tape a la alimentadora)
-            const tLinks = FEEDER_ROUTES.map(() => []);
-            for (let a = 0; a < fSegs.length; a++) for (let b = 0; b < tSegs.length; b++) {
-                const A = fSegs[a], T = tSegs[b];
-                if (Math.abs(A.dx * T.dy - A.dy * T.dx) > 1e-6 || A.dx * T.dx + A.dy * T.dy < 0) continue;
-                if (Math.abs(A.c - T.c) >= TRONCAL_CLEAR) continue;
-                if (Math.min(A.hi, T.hi) - Math.max(A.lo, T.lo) < 5) continue;
-                tLinks[A.ri].push({ sa: A.sign, ca: A.c, ct: T.c });
-            }
-
-            const order = FEEDER_ROUTES.map((_, i) => i).sort((p, q) =>
-                (fLinks[q].length + tLinks[q].length * 2) - (fLinks[p].length + tLinks[p].length * 2)
-            );
+            const order = FEEDER_ROUTES.map((_, i) => i).sort((p, q) => links[q].length - links[p].length);
             const done = new Set();
-            const cands = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6].map(k => k * FEEDER_SEP);
-
+            const cands = [0, 1, -1, 2, -2, 3, -3, 4, -4].map(k => k * FEEDER_SEP);
             order.forEach(ri => {
-                if (!fLinks[ri].length && !tLinks[ri].length) { done.add(ri); return; }
+                if (!links[ri].length) { done.add(ri); return; }
                 let best = 0, bestScore = -1;
                 for (const off of cands) {
                     let worst = Infinity;
-                    // Separación con troncales coincidentes
-                    tLinks[ri].forEach(tl => {
-                        const distT = Math.abs((tl.ca + off * tl.sa) - tl.ct);
-                        // Normalizamos para que cumplir TRONCAL_CLEAR equivalga a FEEDER_SEP
-                        const norm = distT >= TRONCAL_CLEAR ? FEEDER_SEP + (distT - TRONCAL_CLEAR) * 0.1 : (distT / TRONCAL_CLEAR) * (FEEDER_SEP * 0.8);
-                        worst = Math.min(worst, norm);
-                    });
-                    // Separación con otras alimentadoras ya asignadas
-                    fLinks[ri].forEach(l => {
+                    links[ri].forEach(l => {
                         if (!done.has(l.o)) return;
                         const sep = Math.abs((l.ca + off * l.sa) - (l.cb + FEEDER_ROUTES[l.o].lane * l.sb));
                         worst = Math.min(worst, sep);
@@ -1073,21 +872,6 @@
             });
         }
         assignFeederLanes();
-
-        function laneShift(route, x, y) {
-            if (!route.lane) return [0, 0];
-            const p = route.path;
-            let best = Infinity, sh = [0, 0];
-            for (let i = 0; i < p.length - 1; i++) {
-                const [x0, y0] = p[i], [x1, y1] = p[i + 1];
-                const vx = x1 - x0, vy = y1 - y0, l2 = vx * vx + vy * vy;
-                if (!l2) continue;
-                const t = Math.min(Math.max(((x - x0) * vx + (y - y0) * vy) / l2, 0), 1);
-                const d = Math.hypot(x - (x0 + vx * t), y - (y0 + vy * t));
-                if (d < best) { best = d; const l = Math.sqrt(l2); sh = [-vy / l * route.lane, vx / l * route.lane]; }
-            }
-            return best < 3 ? sh : [0, 0];
-        }
 
         function offsetPath(pts, off) {
             if (!off) return pts.map(p => [p[0], p[1]]);
@@ -1121,7 +905,6 @@
         // ---------- Construcción de la red ----------
         let STATIONS = [];
         let showFeeders = true;
-        let showZones = true;
 
         function buildNetwork() {
             const all = [];
@@ -1163,33 +946,25 @@
                             id: `st-${all.length}`, name: e.name, x: p.x, y: p.y,
                             dir: [p.dx, p.dy], side: r.side * (e.flip ? -1 : 1),
                             type: e.type || (isEnd ? 'terminal' : 'regular'),
-                            lp: e.lp, note: e.note, lines: [], info: [], feeders: [],
+                            lp: e.lp, note: e.note, lines: [], troncalLines: [], info: [], feeders: [],
                             geo: GEO_OVERRIDES[e.name] || geoArr[i]
                         };
                         all.push(node);
                         coordMap.set(coordKey(p.x, p.y), node);
                     }
                     if (!node.lines.includes(r.line)) node.lines.push(r.line);
+                    if (!node.troncalLines.includes(r.line)) node.troncalLines.push(r.line);
                     node.info.push(`${LINE_CONFIG[r.line].name}${r.label ? ' · ' + r.label : ''}: parada ${i + 1} de ${n}`);
                 });
             });
 
             // 2. Procesar Alimentadoras y vincular transbordos
             FEEDER_ROUTES.forEach((fr) => {
-                fr.stops.forEach((stStop, idx) => {
+                fr.stops.forEach((stStop) => {
                     const [sx, sy] = stStop.at;
-                    const isEndpoint = (idx === 0 || idx === fr.stops.length - 1);
-                    const shift = isEndpoint ? [0, 0] : laneShift(fr, sx, sy);
-                    const px = sx + shift[0];
-                    const py = sy + shift[1];
-
-                    // Buscar estación troncal existente cerca de [sx, sy] o nodo alimentador en [px, py]
                     let existing = coordMap.get(coordKey(sx, sy));
                     if (!existing) {
-                        existing = all.find(n => !n.isFeederNode && Math.hypot(n.x - sx, n.y - sy) < 12);
-                    }
-                    if (!existing) {
-                        existing = all.find(n => n.isFeederNode && Math.hypot(n.x - px, n.y - py) < 8);
+                        existing = all.find(n => Math.hypot(n.x - sx, n.y - sy) < 12);
                     }
 
                     if (existing) {
@@ -1210,30 +985,29 @@
                             id: `fd-node-${all.length}`,
                             name: stStop.terminal ? `${fr.id} · ${stStop.name}` : stStop.name,
                             rawName: stStop.name,
-                            x: px,
-                            y: py,
+                            x: sx,
+                            y: sy,
                             dir: [1, 0],
                             side: 1,
-                            type: stStop.terminal ? 'feeder-terminal' : (stStop.stop ? 'feeder-stop' : 'feeder-hub'),
+                            type: stStop.terminal ? 'feeder-terminal' : 'feeder-hub',
                             lp: stStop.lp || 'r',
                             note: fr.note,
                             lines: [fr.line],
+                            troncalLines: [],
                             info: [`Ruta ${fr.name}`],
                             feeders: [{ id: fr.id, line: fr.line, name: fr.name }],
                             isFeederNode: true
                         };
                         all.push(node);
-                        coordMap.set(coordKey(px, py), node);
+                        coordMap.set(coordKey(sx, sy), node);
                     }
                 });
             });
 
-            // Marcar correspondencias entre múltiples troncales y asignar zona de ciudad
             all.forEach(st => {
                 if (!st.isFeederNode && st.lines.length > 1 && st.type === 'regular') {
                     st.type = 'interchange';
                 }
-                st.zone = getZoneForPoint(st.x, st.y);
             });
 
             STATIONS = all;
@@ -1267,8 +1041,7 @@
                 host.appendChild(h);
                 FEEDER_ROUTES.filter(r => r.line === lid).forEach(r => {
                     const row = document.createElement('div');
-                    row.className = 'flex items-center gap-1.5 min-w-0 cursor-pointer hover:opacity-80';
-                    row.addEventListener('click', () => openFeederRouteCard(r));
+                    row.className = 'flex items-center gap-1.5 min-w-0';
                     const sw = document.createElement('span');
                     sw.className = 'w-5 h-[3px] rounded-full shrink-0';
                     sw.style.backgroundColor = r.color;
@@ -1282,7 +1055,7 @@
             });
         }
 
-        // 1. Renderizado de líneas (Troncales primero abajo, Alimentadoras desplazadas en paralelo encima)
+        // 1. Renderizado de líneas
         function renderLines() {
             const troncalGroups = {};
             const feederGroups = {};
@@ -1295,7 +1068,27 @@
                 feederLinesLayer.appendChild(feederGroups[line.id]);
             });
 
-            // Troncales (trazo grueso sólido de 8.5px)
+            FEEDER_ROUTES.forEach(r => {
+                const d = pointsToPath(offsetPath(r.path, r.lane));
+                const g = createSVGElement('g', { 'data-feeder': r.id });
+                g.appendChild(createSVGElement('path', {
+                    d, fill: 'none', stroke: '#faf9f5', 'stroke-width': 6,
+                    'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+                }));
+                const mainPath = createSVGElement('path', {
+                    d, fill: 'none', stroke: r.color, 'stroke-width': 3,
+                    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+                    class: 'feeder-line cursor-pointer'
+                });
+                mainPath.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openFeederRouteCard(r);
+                });
+                g.appendChild(mainPath);
+                feederGroups[r.line].appendChild(g);
+            });
+            renderFeederLegend();
+
             TRONCAL_ROUTES.forEach(r => {
                 const line = LINE_CONFIG[r.line];
                 const d = pointsToPath(r.path);
@@ -1307,37 +1100,9 @@
                     d, fill: 'none', stroke: line.color, 'stroke-width': w, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
                 }));
             });
-
-            // Alimentadoras: carril paralelo independiente cuando coincide con troncal
-            FEEDER_ROUTES.forEach(r => {
-                const d = pointsToPath(offsetPath(r.path, r.lane));
-                const g = createSVGElement('g', { 'data-feeder': r.id });
-                g.appendChild(createSVGElement('path', {
-                    d, fill: 'none', stroke: '#faf9f5', 'stroke-width': 6,
-                    'stroke-linecap': 'round', 'stroke-linejoin': 'round'
-                }));
-                const mainPath = createSVGElement('path', {
-                    d, fill: 'none', stroke: r.color, 'stroke-width': 3.2,
-                    'stroke-linecap': 'round', 'stroke-linejoin': 'round',
-                    class: 'feeder-line cursor-pointer'
-                });
-                mainPath.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    openFeederRouteCard(r);
-                });
-                g.appendChild(mainPath);
-                const hit = createSVGElement('path', {
-                    d, fill: 'none', stroke: 'transparent', 'stroke-width': 16,
-                    'stroke-linecap': 'round', 'stroke-linejoin': 'round', class: 'cursor-pointer'
-                });
-                hit.addEventListener('click', (e) => { e.stopPropagation(); openFeederRouteCard(r); });
-                g.appendChild(hit);
-                feederGroups[r.line].appendChild(g);
-            });
-            renderFeederLegend();
         }
 
-        // 2. Renderizado de estaciones y nodos de transbordo
+        // 2. Renderizado de estaciones, iconos y nodos
         function renderStations() {
             STATIONS.forEach(st => {
                 const primaryLine = LINE_CONFIG[st.lines[0]];
@@ -1345,7 +1110,6 @@
                 const group = createSVGElement('g', {
                     class: `station-node route-group${extraClass}`,
                     'data-lines': st.lines.join(','),
-                    'data-feeders': (st.feeders || []).map(f => f.id).join(','),
                     'data-station-id': st.id
                 });
                 group.addEventListener('click', (e) => { e.stopPropagation(); openStationCard(st); });
@@ -1366,13 +1130,9 @@
                     group.appendChild(createSVGElement('circle', {
                         cx: st.x, cy: st.y, r: 5.2, fill: '#ffffff', stroke: '#18181b', 'stroke-width': 2.5, class: 'feeder-dot'
                     }));
-                } else if (st.type === 'feeder-stop') {
-                    group.appendChild(createSVGElement('circle', {
-                        cx: st.x, cy: st.y, r: 3.3, fill: '#ffffff', stroke: FEEDER_COLOR[st.feeders[0].id], 'stroke-width': 2.3, class: 'feeder-dot'
-                    }));
                 } else if (st.type === 'feeder-terminal') {
                     group.appendChild(createSVGElement('circle', {
-                        cx: st.x, cy: st.y, r: 4.2, fill: '#ffffff', stroke: (FEEDER_COLOR[st.feeders[0].id] || primaryLine.color), 'stroke-width': 2.6, class: 'feeder-dot'
+                        cx: st.x, cy: st.y, r: 3.8, fill: '#ffffff', stroke: (FEEDER_COLOR[st.feeders[0].id] || primaryLine.color), 'stroke-width': 2.4, class: 'feeder-dot'
                     }));
                 } else {
                     const nx = st.dir[1] * st.side, ny = -st.dir[0] * st.side;
@@ -1382,10 +1142,89 @@
                     }));
                 }
 
+                // Cargar icono de estación en el mapa SVG si existe en iconos_ruta_puebla_fa
+                attachStationMapIcon(st, group);
+
+                // Área táctil invisible amplia
                 group.appendChild(createSVGElement('circle', { cx: st.x, cy: st.y, r: st.isFeederNode ? 11 : 14, fill: 'transparent' }));
                 stationsLayer.appendChild(group);
                 renderLabel(st, primaryLine);
             });
+        }
+
+        /**
+         * Adjunta el icono SVG/PNG de la estación al nodo en el mapa (si existe en `iconos_ruta_puebla_fa`)
+         * Posicionándolo en el lado opuesto a la etiqueta para evitar solapamientos.
+         */
+        function attachStationMapIcon(st, group) {
+            if (st.isFeederNode) return;
+            const candidateLines = (st.troncalLines && st.troncalLines.length) ? st.troncalLines : st.lines;
+            const stationBaseName = st.rawName || st.name;
+
+            Promise.all(candidateLines.map(lid => resolveStationIconUrl(lid, stationBaseName).then(url => ({ lid, url }))))
+                .then(results => {
+                    const valid = results.filter(r => r.url);
+                    if (!valid.length) return;
+
+                    // Calcular desplazamiento contrario a la etiqueta
+                    const [dx, dy] = st.dir;
+                    let ox = -dy * st.side * 19;
+                    let oy = dx * st.side * 19;
+
+                    if (st.lp) {
+                        const opposite = {
+                            l: [20, 0], left: [20, 0],
+                            r: [-20, 0], right: [-20, 0],
+                            t: [0, 20], top: [0, 20],
+                            b: [0, -20], bottom: [0, -20],
+                            tl: [16, 16], tr: [-16, 16],
+                            bl: [16, -16], br: [-16, -16]
+                        };
+                        if (opposite[st.lp]) [ox, oy] = opposite[st.lp];
+                    }
+
+                    const size = 16;
+                    const gap = 18;
+                    const totalW = valid.length * size + (valid.length - 1) * 2;
+                    const startX = st.x + ox - totalW / 2;
+                    const startY = st.y + oy - size / 2;
+
+                    const iconGroup = createSVGElement('g', {
+                        class: 'station-map-icon pointer-events-none',
+                        opacity: '0.96'
+                    });
+
+                    valid.forEach((item, idx) => {
+                        const ix = startX + idx * gap;
+                        const iy = startY;
+                        const cfg = LINE_CONFIG[item.lid];
+
+                        // Marco redondeado con borde del color de la línea
+                        iconGroup.appendChild(createSVGElement('rect', {
+                            x: ix - 1.5,
+                            y: iy - 1.5,
+                            width: size + 3,
+                            height: size + 3,
+                            rx: 4,
+                            fill: '#ffffff',
+                            stroke: cfg ? cfg.color : '#18181b',
+                            'stroke-width': 1.4
+                        }));
+
+                        const imgEl = createSVGElement('image', {
+                            x: ix,
+                            y: iy,
+                            width: size,
+                            height: size,
+                            preserveAspectRatio: 'xMidYMid meet'
+                        });
+                        imgEl.setAttribute('href', item.url);
+                        imgEl.setAttributeNS('http://www.w3.org/1999/xlink', 'href', item.url);
+                        iconGroup.appendChild(imgEl);
+                    });
+
+                    group.appendChild(iconGroup);
+                });
         }
 
         const NAMED_POS = {
@@ -1413,11 +1252,7 @@
 
         function renderLabel(st, primaryLine) {
             const extraClass = st.isFeederNode ? ' feeder-group' : '';
-            const labelGroup = createSVGElement('g', {
-                class: `route-group${extraClass}`,
-                'data-lines': st.lines.join(','),
-                'data-feeders': (st.feeders || []).map(f => f.id).join(',')
-            });
+            const labelGroup = createSVGElement('g', { class: `route-group${extraClass}`, 'data-lines': st.lines.join(',') });
 
             if (st.type === 'terminal') {
                 const [ox, oy, anchor] = NAMED_POS[st.lp || 'b'];
@@ -1463,32 +1298,14 @@
                 labelGroup.appendChild(text);
             }
 
-            labelRecords.push({
-                g: labelGroup, x: st.x, y: st.y, type: st.type,
-                isFeederNode: st.isFeederNode, feeders: (st.feeders || []).map(f => f.id)
-            });
+            labelRecords.push({ g: labelGroup, x: st.x, y: st.y, type: st.type, isFeederNode: st.isFeederNode });
             labelsLayer.appendChild(labelGroup);
         }
 
-        // ================= FILTROS, ALIMENTADORAS Y CUADRÍCULA DE ZONAS =================
+        // ================= FILTROS Y TOGGLE DE ALIMENTADORAS =================
         let currentFilter = 'all';
-        let selectedFeeder = null;
-
-        function selectFeeder(id) {
-            selectedFeeder = id;
-            const r = FEEDER_ROUTES.find(x => x.id === id);
-            const g = r && document.querySelector(`[data-feeder="${id}"]`);
-            if (g) g.parentNode.appendChild(g);
-            applyVisibility();
-        }
-        function clearFeederSelection() {
-            if (!selectedFeeder) return;
-            selectedFeeder = null;
-            applyVisibility();
-        }
 
         function filterLine(selectedLine) {
-            selectedFeeder = null;
             currentFilter = selectedLine;
             document.querySelectorAll('.filter-btn').forEach(btn => {
                 const isTarget = btn.getAttribute('data-line') === selectedLine;
@@ -1500,6 +1317,7 @@
                     btn.classList.add('bg-white', 'text-stone-700');
                 }
             });
+
             applyVisibility();
         }
 
@@ -1516,20 +1334,6 @@
             applyVisibility();
         }
 
-        function toggleZones() {
-            showZones = !showZones;
-            const layer = document.getElementById('zones-grid-layer');
-            const btn = document.getElementById('btn-zones');
-            layer.style.display = showZones ? '' : 'none';
-            if (showZones) {
-                btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg> Zonas: ON`;
-                btn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-indigo-100 text-indigo-950 border border-indigo-300 hover:bg-indigo-200 flex items-center gap-1.5 transition cursor-pointer shrink-0';
-            } else {
-                btn.innerHTML = `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg> Zonas: OFF`;
-                btn.className = 'px-3.5 py-2 rounded-full text-xs font-bold bg-white text-stone-500 border border-stone-300 hover:bg-stone-100 flex items-center gap-1.5 transition cursor-pointer shrink-0';
-            }
-        }
-
         function applyVisibility() {
             document.querySelectorAll('.route-group').forEach(el => {
                 const isFeederEl = el.classList.contains('feeder-group');
@@ -1540,12 +1344,6 @@
                     el.style.display = '';
                 }
 
-                if (selectedFeeder) {
-                    const fl = el.getAttribute('data-feeders');
-                    if (el.classList.contains('feeder-group') && el.hasAttribute('data-line')) { el.style.opacity = '1'; return; }
-                    el.style.opacity = (fl && fl.split(',').includes(selectedFeeder)) ? '1' : '0.12';
-                    return;
-                }
                 if (currentFilter === 'all') {
                     el.style.opacity = '1';
                     return;
@@ -1557,13 +1355,6 @@
                 } else {
                     el.style.opacity = '0.12';
                 }
-            });
-            document.querySelectorAll('[data-feeder]').forEach(g => {
-                const on = selectedFeeder && g.getAttribute('data-feeder') === selectedFeeder;
-                g.style.opacity = (!selectedFeeder || on) ? '1' : '0.12';
-                const paths = g.querySelectorAll('path');
-                paths[0].setAttribute('stroke-width', on ? 8 : 6);
-                paths[1].setAttribute('stroke-width', on ? 4.8 : 3.2);
             });
             updateLabels();
         }
@@ -1644,14 +1435,47 @@
         }
 
         // ================= TARJETAS DE INFORMACIÓN =================
+        let activeCardStationId = null;
+
         function openStationCard(station, headline, extra) {
             const card = document.getElementById('station-card');
+            const iconsWrap = document.getElementById('card-icons');
             const badgesContainer = document.getElementById('card-badges');
             const title = document.getElementById('card-title');
             const type = document.getElementById('card-type');
             const desc = document.getElementById('card-desc');
             const feedersWrap = document.getElementById('card-feeders');
             const feedersList = document.getElementById('card-feeders-list');
+
+            activeCardStationId = station.id;
+            iconsWrap.innerHTML = '';
+            iconsWrap.classList.add('hidden');
+
+            // Cargar iconos de estación desde iconos_ruta_puebla_fa/[LX]_[Nombre_de_la_estacion]
+            const candidateLines = (station.troncalLines && station.troncalLines.length) ? station.troncalLines : station.lines;
+            const stationBaseName = station.rawName || station.name;
+            Promise.all(candidateLines.map(lid => resolveStationIconUrl(lid, stationBaseName).then(url => ({ lid, url }))))
+                .then(results => {
+                    if (activeCardStationId !== station.id) return;
+                    const valid = results.filter(r => r.url);
+                    if (!valid.length) return;
+                    iconsWrap.innerHTML = '';
+                    valid.forEach(item => {
+                        const cfg = LINE_CONFIG[item.lid];
+                        const box = document.createElement('div');
+                        box.className = 'w-12 h-12 rounded-xl bg-white border-2 flex items-center justify-center p-1 shadow-xs shrink-0';
+                        box.style.borderColor = cfg ? cfg.color : '#18181b';
+                        box.title = `${item.lid}_${formatRawStationSlug(stationBaseName)}`;
+
+                        const img = document.createElement('img');
+                        img.src = item.url;
+                        img.alt = `Icono ${station.name} (${item.lid})`;
+                        img.className = 'w-full h-full object-contain';
+                        box.appendChild(img);
+                        iconsWrap.appendChild(box);
+                    });
+                    iconsWrap.classList.remove('hidden');
+                });
 
             badgesContainer.innerHTML = '';
             station.lines.forEach(lineId => {
@@ -1663,25 +1487,16 @@
                 badgesContainer.appendChild(badge);
             });
 
-            if (station.zone) {
-                const zBadge = document.createElement('span');
-                zBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-800 text-white shadow-2xs';
-                zBadge.textContent = `Zona ${station.zone.id}`;
-                badgesContainer.appendChild(zBadge);
-            }
-
             title.textContent = station.name;
             const typeMap = {
                 'terminal': 'Estación Terminal Troncal',
                 'interchange': 'Correspondencia Troncal Mayor',
                 'feeder-transfer': 'Estación Troncal con Transbordo a Alimentadora',
                 'feeder-hub': 'Nodo de Cruce / Transbordo Alimentador',
-                'feeder-stop': 'Parada Intermedia de Alimentadora',
                 'feeder-terminal': 'Terminal de Ruta Alimentadora',
                 'regular': 'Estación Troncal'
             };
-            const zoneLabel = station.zone ? ` · ${station.zone.title}` : '';
-            type.textContent = (headline || typeMap[station.type] || 'Estación') + zoneLabel;
+            type.textContent = headline || typeMap[station.type] || 'Estación';
 
             if (station.feeders && station.feeders.length > 0) {
                 feedersWrap.classList.remove('hidden');
@@ -1694,8 +1509,6 @@
                     pill.style.color = fColor;
                     pill.style.backgroundColor = '#ffffff';
                     pill.textContent = f.name;
-                    pill.style.cursor = 'pointer';
-                    pill.addEventListener('click', () => selectFeeder(f.id));
                     feedersList.appendChild(pill);
                 });
             } else {
@@ -1709,11 +1522,16 @@
 
         function openFeederRouteCard(route) {
             const card = document.getElementById('station-card');
+            const iconsWrap = document.getElementById('card-icons');
             const badgesContainer = document.getElementById('card-badges');
             const title = document.getElementById('card-title');
             const type = document.getElementById('card-type');
             const desc = document.getElementById('card-desc');
             const feedersWrap = document.getElementById('card-feeders');
+
+            activeCardStationId = null;
+            iconsWrap.innerHTML = '';
+            iconsWrap.classList.add('hidden');
 
             const cfg = LINE_CONFIG[route.line];
             badgesContainer.innerHTML = '';
@@ -1724,25 +1542,21 @@
             badgesContainer.appendChild(badge);
 
             title.textContent = route.name;
-            type.textContent = `Ruta Alimentadora · ${route.stops.length} paradas registradas`;
+            type.textContent = 'Ruta Alimentadora · Trazado Esquemático Beck';
             feedersWrap.classList.add('hidden');
 
-            const stopsText = 'Recorrido y paradas clave:\n' + route.stops.map(s => {
-                const z = getZoneForPoint(s.at[0], s.at[1]);
-                return `• [${z.id}] ${s.name}${s.hub ? ' (Transbordo)' : ''}`;
-            }).join('\n');
+            const stopsText = 'Puntos de transbordo clave:\n' + route.stops.map(s => `• ${s.name}${s.hub ? ' (Transbordo)' : ''}`).join('\n');
             desc.style.whiteSpace = 'pre-line';
             desc.textContent = [route.note, stopsText].filter(Boolean).join('\n\n');
             card.classList.remove('hidden');
-            selectFeeder(route.id);
         }
 
         function closeStationCard() {
+            activeCardStationId = null;
             document.getElementById('station-card').classList.add('hidden');
-            clearFeederSelection();
         }
 
-        // ================= BUSCADOR DE PARADAS Y ZONAS =================
+        // ================= BUSCADOR DE PARADAS =================
         const searchInput = document.getElementById('station-search');
         const searchResults = document.getElementById('search-results');
         const searchClear = document.getElementById('search-clear');
@@ -1759,19 +1573,15 @@
             }
 
             const matches = STATIONS.filter(st => {
-                const hay = [
-                    st.name, st.rawName,
-                    st.zone ? `zona ${st.zone.id} ${st.zone.title} ${st.zone.sub}` : '',
-                    ...(st.feeders || []).map(f => f.name)
-                ].filter(Boolean).join(' ');
+                const hay = [st.name, st.rawName, ...(st.feeders || []).map(f => f.name)].filter(Boolean).join(' ');
                 return normalizeText(hay).includes(query);
-            }).slice(0, 14);
+            }).slice(0, 12);
 
             searchResults.innerHTML = '';
             if (!matches.length) {
                 const empty = document.createElement('div');
                 empty.className = 'px-3.5 py-3 text-xs font-medium text-stone-500';
-                empty.textContent = 'Sin paradas o zonas coincidentes';
+                empty.textContent = 'Sin paradas coincidentes';
                 searchResults.appendChild(empty);
                 searchResults.classList.remove('hidden');
                 return;
@@ -1789,8 +1599,7 @@
                 title.textContent = st.name;
                 const sub = document.createElement('div');
                 sub.className = 'text-[10.5px] text-stone-500 truncate';
-                const kind = st.isFeederNode ? 'Parada / Nodo alimentadora' : (st.type === 'interchange' ? 'Correspondencia troncal' : 'Estación troncal');
-                sub.textContent = st.zone ? `[Zona ${st.zone.id}] ${kind}` : kind;
+                sub.textContent = st.isFeederNode ? 'Nodo / Terminal alimentadora' : (st.type === 'interchange' ? 'Correspondencia troncal' : 'Estación troncal');
                 left.append(title, sub);
 
                 const dots = document.createElement('div');
@@ -1877,7 +1686,7 @@
             const ppu = basePxPerUnit() * transform.scale;
             const k = clamp(0.95 / ppu, 1, 2);
             const hideMinor = ppu < 0.45;
-            const hideFeederLabels = ppu < 0.62;
+            const hideFeederLabels = ppu < 0.55;
             labelRecords.forEach(r => {
                 if (r.isFeederNode && !showFeeders) {
                     r.g.style.display = 'none';
@@ -1886,12 +1695,11 @@
                 r.g.setAttribute('transform', k === 1 ? '' : `translate(${r.x} ${r.y}) scale(${k}) translate(${-r.x} ${-r.y})`);
                 if (hideMinor && r.type === 'regular') {
                     r.g.style.display = 'none';
-                } else if (hideFeederLabels && (r.type === 'feeder-terminal' || r.type === 'feeder-stop')) {
+                } else if (hideFeederLabels && r.type === 'feeder-terminal') {
                     r.g.style.display = 'none';
                 } else {
                     r.g.style.display = '';
                 }
-                if (selectedFeeder && r.feeders.includes(selectedFeeder)) r.g.style.display = '';
             });
         }
 
@@ -2048,7 +1856,6 @@
         window.addEventListener('orientationchange', () => setTimeout(initialView, 250));
 
         // ================= RENDERIZADO INICIAL =================
-        renderZoneGrid();
         buildNetwork();
         renderLines();
         renderStations();
